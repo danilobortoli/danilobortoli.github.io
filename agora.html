@@ -72,6 +72,23 @@ title: Agora
 </section>
 {% endif %}
 
+{%- assign lb = site.data.letterboxd -%}
+{% if lb and lb.filmes and lb.filmes.size > 0 %}
+<section class="agora-block agora-letterboxd">
+  <p class="eyebrow">Vistos recentemente · <a href="{{ lb.perfil }}" target="_blank" rel="noopener">via Letterboxd</a></p>
+  <div class="lb-grid">
+    {% for f in lb.filmes limit: 6 %}
+    <a class="lb-film" href="{{ f.link }}" target="_blank" rel="noopener" title="{{ f.titulo | escape }}{% if f.ano != "" %} ({{ f.ano }}){% endif %}">
+      {% if f.poster != "" %}<img class="lb-poster" src="{{ f.poster }}" alt="Pôster de {{ f.titulo | escape }}" loading="lazy" referrerpolicy="no-referrer" width="150" height="225">{% endif %}
+      <span class="lb-title"><em>{{ f.titulo }}</em></span>
+      <span class="lb-meta">{% if f.ano != "" %}{{ f.ano }}{% endif %}{% if f.estrelas != "" %} · <span class="lb-stars">{{ f.estrelas }}</span>{% endif %}{% if f.curtido %} · <span class="lb-like" aria-label="curtido">♥</span>{% endif %}{% if f.revisto %} · revisto{% endif %}</span>
+      {% if f.assistido_em != "" %}<span class="lb-date">{{ f.assistido_em | date: "%d/%m/%Y" }}</span>{% endif %}
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
 <section class="agora-note">
   {% if a.rodape and a.rodape != "" %}
     {{ a.rodape | markdownify }}

@@ -10,3 +10,6 @@ _site/
 
 # Gems locais (bundle path)
 vendor/
+
+# Gerado no deploy por ./atualizar-letterboxd
+_data/letterboxd.json

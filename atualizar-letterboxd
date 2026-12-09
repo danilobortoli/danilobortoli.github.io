@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""
+atualizar-letterboxd
+--------------------
+Baixa o RSS público do Letterboxd e grava os filmes vistos mais
+recentemente em _data/letterboxd.json, que a página /agora lê.
+
+O usuário vem de `letterboxd_usuario` no _config.yml. Roda no deploy
+(GitHub Actions) e também pode ser rodado à mão:
+
+    ./atualizar-letterboxd
+
+Se o download falhar, o script avisa e não quebra o build: mantém o
+JSON anterior, se houver.
+"""
+import html
+import json
+import os
+import re
+import sys
+import urllib.request
+import xml.etree.ElementTree as ET
+
+RAIZ = os.path.dirname(os.path.abspath(__file__))
+SAIDA = os.path.join(RAIZ, "_data", "letterboxd.json")
+LIMITE = 12  # quantos filmes guardar (a página decide quantos mostrar)
+
+NS = {
+    "letterboxd": "https://letterboxd.com",
+    "tmdb": "https://themoviedb.org",
+}
+
+
+def usuario():
+    if os.environ.get("LETTERBOXD_USUARIO"):
+        return os.environ["LETTERBOXD_USUARIO"].strip()
+    with open(os.path.join(RAIZ, "_config.yml"), encoding="utf-8") as f:
+        m = re.search(r'^letterboxd_usuario:\s*["\']?([^"\'\s#]*)', f.read(), re.M)
+    return m.group(1) if m else ""
+
+
+def texto(item, tag):
+    el = item.find(tag, NS)
+    return (el.text or "").strip() if el is not None else ""
+
+
+def estrelas(nota):
+    if not nota:
+        return ""
+    n = float(nota)
+    return "★" * int(n) + ("½" if n % 1 else "")
+
+
+def review(descricao):
+    """Tira do HTML do RSS o pôster e a linha 'Watched on…'; sobra a review."""
+    paragrafos = re.findall(r"<p>(.*?)</p>", descricao, re.S)
+    partes = []
+    for p in paragrafos:
+        if "<img" in p or p.strip().startswith("Watched on"):
+            continue
+        limpo = html.unescape(re.sub(r"<[^>]+>", "", p)).strip()
+        if limpo:
+            partes.append(limpo)
+    return "\n\n".join(partes)
+
+
+def main():
+    user = usuario()
+    if not user:
+        print("letterboxd: `letterboxd_usuario` vazio no _config.yml; nada a fazer.")
+        return 0
+
+    url = f"https://letterboxd.com/{user}/rss/"
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "site-jekyll/1.0"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            raiz = ET.fromstring(r.read())
+    except Exception as e:  # rede, 404, XML inválido
+        print(f"⚠️  letterboxd: não foi possível ler {url}: {e}")
+        return 0
+
+    filmes = []
+    for item in raiz.iter("item"):
+        titulo = texto(item, "letterboxd:filmTitle")
+        if not titulo:  # o RSS também traz listas; só interessam filmes
+            continue
+        descricao = texto(item, "description")
+        poster = re.search(r'<img src="([^"]+)"', descricao)
+        nota = texto(item, "letterboxd:memberRating")
+        filmes.append({
+            "titulo": titulo,
+            "ano": texto(item, "letterboxd:filmYear"),
+            "assistido_em": texto(item, "letterboxd:watchedDate"),
+            "nota": float(nota) if nota else None,
+            "estrelas": estrelas(nota),
+            "revisto": texto(item, "letterboxd:rewatch") == "Yes",
+            "curtido": texto(item, "letterboxd:memberLike") == "Yes",
+            "tmdb_id": texto(item, "tmdb:movieId"),
+            "poster": poster.group(1) if poster else "",
+            "review": review(descricao),
+            "link": texto(item, "link"),
+        })
+        if len(filmes) >= LIMITE:
+            break
+
+    dados = {"usuario": user, "perfil": f"https://letterboxd.com/{user}/", "filmes": filmes}
+    os.makedirs(os.path.dirname(SAIDA), exist_ok=True)
+    with open(SAIDA, "w", encoding="utf-8") as f:
+        json.dump(dados, f, ensure_ascii=False, indent=2)
+    print(f"✅ letterboxd: {len(filmes)} filme(s) de {user} em _data/letterboxd.json")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

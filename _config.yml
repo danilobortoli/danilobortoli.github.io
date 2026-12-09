@@ -65,6 +65,10 @@ defaults:
 # TMDB API key (obtenha grátis em https://www.themoviedb.org/settings/api)
 tmdb_api_key: "eaf970feafeeed38a6b698f623c66e94"
 
+# Letterboxd: usuário cujo RSS público alimenta "Vistos recentemente"
+# na página /agora (o deploy roda ./atualizar-letterboxd). Vazio = oculto.
+letterboxd_usuario: ""
+
 # Exclude from processing
 exclude:
   - README.md
@@ -79,6 +83,7 @@ exclude:
   - nova-nota
   - nova-imagem
   - gerar-paginas-notas
+  - atualizar-letterboxd
   - Gemfile
   - Gemfile.lock
   # Documentação interna e páginas de demonstração: não devem entrar no

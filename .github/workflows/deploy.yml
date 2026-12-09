@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Atualiza os filmes do Letterboxd na página /agora uma vez por dia
+  # (07:17 em Brasília).
+  schedule:
+    - cron: "17 10 * * *"
 
 permissions:
   contents: write
@@ -45,6 +49,9 @@ jobs:
         run: |
           chmod +x ./gerar-paginas-notas
           ./gerar-paginas-notas
+
+      - name: Buscar filmes recentes do Letterboxd
+        run: python3 ./atualizar-letterboxd
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
