@@ -67,7 +67,7 @@ tmdb_api_key: "eaf970feafeeed38a6b698f623c66e94"
 
 # Letterboxd: usuário cujo RSS público alimenta "Vistos recentemente"
 # na página /agora (o deploy roda ./atualizar-letterboxd). Vazio = oculto.
-letterboxd_usuario: ""
+letterboxd_usuario: "danilobortoli"
 
 # Exclude from processing
 exclude:
