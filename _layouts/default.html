@@ -37,7 +37,9 @@
   {{ page.extra_head }}
   {% endif %}
 
-  <!-- MathJax for LaTeX equations -->
+  <!-- MathJax for LaTeX equations (mathjax: false no front matter desliga;
+       as páginas de tema têm "R$" que o MathJax leria como fórmula) -->
+  {% unless page.mathjax == false %}
   <script>
     MathJax = {
       tex: {
@@ -48,6 +50,7 @@
     };
   </script>
   <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js" async></script>
+  {% endunless %}
 </head>
 <body{% if page.body_class %} class="{{ page.body_class }}"{% endif %}>
   {% include navigation.html %}
