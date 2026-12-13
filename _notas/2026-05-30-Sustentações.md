@@ -1,6 +1,6 @@
 ---
 title: Sustentações
-date: 2026-05-30 18:41:36 -0300
+date: 2026-12-12 18:41:36 -0300
 ---
 O episódio do *Strict Scrutiny* de sete de dezembro é excelente por si só - cuida dos oral arguments num julgamento importantíssimo da SCOTUS acerca de regulamentação de armas de fogo de uso restrito - mas a lista de leitura é, para mim, as minhas *favorite things*:
 
