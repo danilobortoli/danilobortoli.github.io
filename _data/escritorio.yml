@@ -1,0 +1,22 @@
+# Dados do escritório usados nos dados estruturados (schema.org LegalService)
+# das páginas de advocacia. Mantenha nome, telefone e cidade idênticos aos do
+# Perfil da Empresa no Google e dos demais perfis profissionais.
+nome: Danilo Bortoli Advocacia
+advogado: Danilo Bortoli
+oab: OAB/SP 409.024
+telefone: "+55-14-98166-9532"
+email: danilobortoli@icloud.com
+cidade: Marília
+uf: SP
+pais: BR
+areas_atendidas:
+  - Marília
+  - São Paulo
+especialidades:
+  - Direito Tributário
+  - Direito Empresarial
+  - Direito Público
+# Perfis oficiais (LinkedIn, Instagram, Jusbrasil, Perfil da Empresa no Google…).
+# Acrescente as URLs completas aqui; elas entram no "sameAs".
+perfis:
+  - https://github.com/danilobortoli

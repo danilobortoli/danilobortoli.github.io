@@ -13,6 +13,8 @@
 
   <!-- SEO: title, meta description, canonical, Open Graph, Twitter, JSON-LD -->
   {% seo %}
+  {% if page.noindex %}<meta name="robots" content="noindex, follow">{% endif %}
+  {% if page.schema_advocacia %}{% include schema-advocacia.html %}{% endif %}
 
   <!-- Dados estruturados: identidade do autor -->
   <script type="application/ld+json">
@@ -67,7 +69,7 @@
   {%- if page.main_class -%}{%- assign main_class = 'site-main ' | append: page.main_class -%}{%- endif -%}
 
   <main class="{{ main_class }}">
-    {{ content }}
+    {{ content | replace: '<img ', '<img loading="lazy" decoding="async" ' }}
 
     {% include site-footer.html %}
   </main>

@@ -1,6 +1,9 @@
 ---
 layout: default
-title: Advocacia
+title: "Advogado em Marília/SP: tributário, empresarial e público"
+description: Danilo Bortoli, advogado em Marília/SP (OAB/SP 409.024). Direito tributário, empresarial e público para empresas e pessoas de Marília e região. Atendimento pelo telefone (14) 98166-9532.
+permalink: /advocacia/
+schema_advocacia: true
 mathjax: false
 ---
 
@@ -59,29 +62,11 @@ mathjax: false
 </section>
 
 <section class="adv-pubs adv-temas">
-  <p class="eyebrow">Temas em pauta para empresas</p>
+  <p class="eyebrow">Temas em pauta</p>
+  {%- for t in site.data.temas %}
   <div class="adv-pub">
-    <h3><a href="{{ '/advogado-empresarial/' | relative_url }}">Advocacia para empresas em Marília e região</a></h3>
-    <p>Áreas de atuação, como o trabalho é feito e perguntas frequentes.</p>
+    <h3><a href="{{ t.url | relative_url }}">{{ t.titulo }}</a></h3>
+    <p>{{ t.resumo }}</p>
   </div>
-  <div class="adv-pub">
-    <h3><a href="{{ '/retencao-ir-dividendos/' | relative_url }}">Retenção de 10% sobre dividendos acima de R$ 50 mil por mês</a></h3>
-    <p>Para sócios que recebem entre R$ 50 mil e R$ 100 mil por mês de uma mesma empresa. Lei 15.270/2025.</p>
-  </div>
-  <div class="adv-pub">
-    <h3><a href="{{ '/compensacao-tributaria/' | relative_url }}">Limite à compensação de créditos tributários federais</a></h3>
-    <p>Para empresas com crédito de PIS/Cofins ou saldo negativo de IRPJ e CSLL a usar. LC 239/2026.</p>
-  </div>
-  <div class="adv-pub">
-    <h3><a href="{{ '/lucro-presumido/' | relative_url }}">Acréscimo no lucro presumido acima de R$ 5 milhões</a></h3>
-    <p>Para empresas do presumido com receita anual acima de R$ 5 milhões. LC 224/2025.</p>
-  </div>
-  <div class="adv-pub">
-    <h3><a href="{{ '/reforma-tributaria/' | relative_url }}">Reforma tributária: escolhas com data para 2027</a></h3>
-    <p>Para pequenas e médias empresas, inclusive do Simples, que vendem a outras empresas. LC 214/2025.</p>
-  </div>
-  <div class="adv-pub">
-    <h3><a href="{{ '/distrato-de-lote/' | relative_url }}">Distrato de lote: o que o loteador pode reter</a></h3>
-    <p>Para compradores de lote em Marília e região que querem ou precisam desistir. Lei 6.766/1979.</p>
-  </div>
+  {%- endfor %}
 </section>

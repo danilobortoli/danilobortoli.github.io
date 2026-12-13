@@ -1,0 +1,33 @@
+{%- comment -%}
+Dados estruturados do escritório (schema.org LegalService). Incluído nas
+páginas de advocacia (front matter "schema_advocacia: true") e na página
+standalone de crédito rural. Os dados vêm de _data/escritorio.yml.
+{%- endcomment -%}
+{%- assign e = site.data.escritorio -%}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "LegalService",
+  "@id": "{{ '/advocacia/' | absolute_url }}#escritorio",
+  "name": {{ e.nome | jsonify }},
+  "url": "{{ '/advocacia/' | absolute_url }}",
+  "telephone": {{ e.telefone | jsonify }},
+  "email": {{ e.email | jsonify }},
+  "address": {
+    "@type": "PostalAddress",
+    "addressLocality": {{ e.cidade | jsonify }},
+    "addressRegion": {{ e.uf | jsonify }},
+    "addressCountry": {{ e.pais | jsonify }}
+  },
+  "areaServed": [{% for a in e.areas_atendidas %}{"@type": "AdministrativeArea", "name": {{ a | jsonify }}}{% unless forloop.last %}, {% endunless %}{% endfor %}],
+  "knowsAbout": {{ e.especialidades | jsonify }},
+  "founder": {
+    "@type": "Person",
+    "name": {{ e.advogado | jsonify }},
+    "jobTitle": "Advogado",
+    "identifier": {{ e.oab | jsonify }},
+    "url": "{{ '/' | absolute_url }}"
+  },
+  "sameAs": {{ e.perfis | jsonify }}
+}
+</script>
