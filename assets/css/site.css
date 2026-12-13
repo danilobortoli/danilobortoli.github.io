@@ -1911,3 +1911,8 @@ figcaption {
   .escrita-indice-tipo { grid-column: 2; grid-row: 1; text-align: right; }
   .escrita-indice-titulo { grid-column: 1 / -1; }
 }
+
+/* Advocacia: lista das páginas por tema, no fim da página. */
+.adv-temas { margin-top: 44px; }
+.adv-temas .adv-pub h3 a { color: var(--color-text-primary); }
+.adv-temas .adv-pub h3 a:hover { color: var(--color-accent); text-decoration: none; }
