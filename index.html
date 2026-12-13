@@ -34,7 +34,7 @@ layout: default
     <span class="index-entry-tag">{{ _n_escrita }} textos</span>
   </a>
 
-  <a href="{{ '/advocacia.html' | relative_url }}" class="index-entry">
+  <a href="{{ '/advocacia/' | relative_url }}" class="index-entry">
     <span class="index-entry-num">II</span>
     <span class="index-entry-body">
       <span class="index-entry-title">Advocacia</span>
@@ -60,6 +60,16 @@ layout: default
     </span>
     <span class="index-entry-tag">Primeira pessoa</span>
   </a>
+</section>
+
+<section class="adv-pubs adv-temas home-temas">
+  <p class="eyebrow">Advocacia · temas em pauta</p>
+  {%- for t in site.data.temas %}
+  <div class="adv-pub">
+    <h3><a href="{{ t.url | relative_url }}">{{ t.titulo }}</a></h3>
+    <p>{{ t.resumo }}</p>
+  </div>
+  {%- endfor %}
 </section>
 
 <section class="home-en">

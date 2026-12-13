@@ -25,7 +25,7 @@
       <ul class="site-nav-list">
         <li><a href="{{ '/' | relative_url }}" {% if _url == '/' %}class="active" aria-current="page"{% endif %}><span class="site-nav-label">Início</span><span class="site-nav-meta">{% if _url == '/' %}Você está aqui{% else %}Capa{% endif %}</span></a></li>
         <li><a href="{{ '/escrita.html' | relative_url }}" {% if _na_escrita %}class="active" aria-current="page"{% endif %}><span class="site-nav-label">Escrita</span><span class="site-nav-meta">{{ _n_escrita }} textos</span></a></li>
-        <li><a href="{{ '/advocacia.html' | relative_url }}" {% if _url == '/advocacia.html' %}class="active" aria-current="page"{% endif %}><span class="site-nav-label">Advocacia</span><span class="site-nav-meta">OAB/SP</span></a></li>
+        <li><a href="{{ '/advocacia/' | relative_url }}" {% if _url == '/advocacia/' %}class="active" aria-current="page"{% endif %}><span class="site-nav-label">Advocacia</span><span class="site-nav-meta">OAB/SP</span></a></li>
         <li><a href="{{ '/agora.html' | relative_url }}" {% if _url == '/agora.html' %}class="active" aria-current="page"{% endif %}><span class="site-nav-label">Agora</span><span class="site-nav-meta">{{ _agora_meta }}</span></a></li>
         <li><a href="{{ '/sobre.html' | relative_url }}" {% if _url == '/sobre.html' %}class="active" aria-current="page"{% endif %}><span class="site-nav-label">Sobre</span><span class="site-nav-meta">Primeira pessoa</span></a></li>
         <li class="site-nav-lang"><a href="{{ '/en/' | relative_url }}" lang="en" {% if _url == '/en/' %}class="active" aria-current="page"{% endif %}>EN</a></li>

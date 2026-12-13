@@ -1,0 +1,22 @@
+# Páginas de tema da advocacia. Listadas na página /advocacia/ e na home.
+- url: /advogado-empresarial/
+  titulo: Advocacia para empresas em Marília e região
+  resumo: Áreas de atuação, como o trabalho é feito e perguntas frequentes.
+- url: /retencao-ir-dividendos/
+  titulo: Retenção de 10% sobre dividendos acima de R$ 50 mil por mês
+  resumo: Para sócios que recebem entre R$ 50 mil e R$ 100 mil por mês de uma mesma empresa. Lei 15.270/2025.
+- url: /compensacao-tributaria/
+  titulo: Limite à compensação de créditos tributários federais
+  resumo: Para empresas com crédito de PIS/Cofins ou saldo negativo de IRPJ e CSLL a usar. LC 239/2026.
+- url: /lucro-presumido/
+  titulo: Acréscimo no lucro presumido acima de R$ 5 milhões
+  resumo: Para empresas do presumido com receita anual acima de R$ 5 milhões. LC 224/2025.
+- url: /reforma-tributaria/
+  titulo: "Reforma tributária: escolhas com data para 2027"
+  resumo: Para pequenas e médias empresas, inclusive do Simples, que vendem a outras empresas. LC 214/2025.
+- url: /distrato-de-lote/
+  titulo: "Distrato de lote: o que o loteador pode reter"
+  resumo: Para compradores de lote em Marília e região que querem ou precisam desistir. Lei 6.766/1979.
+- url: /credito-rural/
+  titulo: "Dívida rural com o banco: o que pode ser pedido"
+  resumo: Para produtores com cédula rural em atraso. Prorrogação, MP 1.376/2026 e defesa na execução.
