@@ -62,16 +62,6 @@ layout: default
   </a>
 </section>
 
-<section class="adv-pubs adv-temas home-temas">
-  <p class="eyebrow">Advocacia · temas em pauta</p>
-  {%- for t in site.data.temas %}
-  <div class="adv-pub">
-    <h3><a href="{{ t.url | relative_url }}">{{ t.titulo }}</a></h3>
-    <p>{{ t.resumo }}</p>
-  </div>
-  {%- endfor %}
-</section>
-
 <section class="home-en">
   <p>→ <a href="{{ '/en/' | relative_url }}">In English</a></p>
 </section>
