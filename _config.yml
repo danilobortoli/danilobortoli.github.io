@@ -73,7 +73,7 @@ letterboxd_usuario: "danilobortoli"
 # página /agora (o deploy roda ./atualizar-goodreads). Cole o link do perfil
 # (https://www.goodreads.com/user/show/12345-nome) ou só o número. Vazio, ou
 # se a leitura falhar, vale a lista `lendo` de _data/agora.yml.
-goodreads_usuario: ""
+goodreads_usuario: "70115202"
 
 # Exclude from processing
 exclude:
