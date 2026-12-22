@@ -30,7 +30,11 @@ layout: default
 {% endif %}
 
 <section class="post-content">
+  {% if page.media[0] %}
+  {% unless page.estante == false %}{% include media-estante.html obras=page.media %}{% endunless %}
+  {% else %}
   {% include media-review.html variant='marginalia' %}
+  {% endif %}
   {{ content }}
 </section>
 

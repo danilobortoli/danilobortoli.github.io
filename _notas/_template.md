@@ -15,6 +15,17 @@ date: YYYY-MM-DD HH:MM:SS -0300
 #   # autor: "Autor"       # livros
 #   # editora: "Editora"   # livros
 #   # capa: /assets/images/capa.jpg
+# Mais de uma obra? Faça de `media:` uma lista (cada item começa com "- "):
+# as capas aparecem lado a lado, numa estante acima do texto.
+# media:
+#   - type: livro
+#     openlibrary_id: "OL45804W"
+#   - type: filme
+#     tmdb_id: 550
+#     nota: 9
+# Para pôr uma delas na margem, ao lado do parágrafo que a comenta, comece o
+# parágrafo com o include obra.html, n=posição na lista (ver README).
+# estante: false      # esconde a estante e deixa só as obras na margem
 ---
 
 Escreva sua nota aqui em Markdown...

@@ -16,7 +16,12 @@ layout: default
     <p class="nota-subtitle">{{ page.subtitle }}</p>
     {%- endif -%}
 
-    {% if page.media %}
+    {% if page.media[0] %}
+    {% unless page.estante == false %}{% include media-estante.html obras=page.media %}{% endunless %}
+    <div class="nota-body">
+      {{ content }}
+    </div>
+    {% elsif page.media %}
     <div class="nota-media-layout">
       <div class="nota-body">
         {{ content }}

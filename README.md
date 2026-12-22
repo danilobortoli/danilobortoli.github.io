@@ -47,6 +47,39 @@ levam a esse resultado sem trabalho manual:
 - **Telegram** (`telegram-bot/`): mandar uma foto, ou uma imagem como
   arquivo, publica uma nota com ela já no lugar.
 
+## Fichas de mídia (filmes, livros, discos)
+
+Uma obra só: `media:` no front matter, como sempre, e a ficha aparece ao lado
+do texto. Várias obras na mesma nota ou ensaio: `media:` vira uma lista, e as
+capas aparecem lado a lado, numa estante acima do texto.
+
+```yaml
+media:
+  - type: livro
+    openlibrary_id: "OL45804W"
+  - type: filme
+    tmdb_id: 550
+    nota: 9
+  - type: álbum
+    titulo: "America"
+    artista: "Dan Deacon"
+    ano: 2012
+    capa: /assets/images/2026/capa.jpg
+```
+
+Para pôr uma obra na margem, ao lado do parágrafo que fala dela, comece o
+parágrafo com `{% include obra.html n=2 %}` (`n` é a posição na lista). Em
+telas estreitas ela vai para dentro da coluna. Com `estante: false` no front
+matter, a estante some e ficam só as obras na margem.
+
+## Página /agora: Letterboxd e Goodreads
+
+O deploy, que também roda uma vez por dia, busca os filmes vistos no
+Letterboxd (`./atualizar-letterboxd`) e os livros da estante
+"currently-reading" do Goodreads (`./atualizar-goodreads`). Os perfis ficam em
+`letterboxd_usuario` e `goodreads_usuario`, no `_config.yml`. Sem Goodreads,
+vale a lista `lendo` de `_data/agora.yml`.
+
 ## Tecnologias
 
 - [Jekyll](https://jekyllrb.com/) — gerador de sites estáticos

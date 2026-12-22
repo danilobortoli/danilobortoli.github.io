@@ -32,7 +32,21 @@ title: Agora
 </section>
 {% endif %}
 
-{% if a.lendo and a.lendo.size > 0 %}
+{%- assign gr = site.data.goodreads -%}
+{% if gr and gr.livros and gr.livros.size > 0 %}
+<section class="agora-block agora-goodreads">
+  <p class="eyebrow">Lendo · <a href="{{ gr.perfil }}" target="_blank" rel="noopener">via Goodreads</a></p>
+  <div class="lb-grid">
+    {% for l in gr.livros limit: 6 %}
+    <a class="lb-film" href="{{ l.link }}" target="_blank" rel="noopener" title="{{ l.titulo | escape }}">
+      {% if l.capa != "" %}<img class="lb-poster" src="{{ l.capa }}" alt="Capa de {{ l.titulo | escape }}" loading="lazy" referrerpolicy="no-referrer" width="150" height="225">{% else %}<span class="lb-poster lb-poster--vazio" aria-hidden="true"></span>{% endif %}
+      <span class="lb-title"><em>{{ l.titulo_curto | escape }}</em></span>
+      {% if l.autor != "" %}<span class="lb-meta">{{ l.autor | escape }}</span>{% endif %}
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% elsif a.lendo and a.lendo.size > 0 %}
 <section class="agora-block">
   <p class="eyebrow">Lendo</p>
   {% for livro in a.lendo %}

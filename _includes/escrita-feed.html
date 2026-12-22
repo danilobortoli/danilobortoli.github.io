@@ -52,7 +52,10 @@
         {%- if item.subtitle and item.subtitle != "" -%}
         <p class="nota-card-subtitle">{{ item.subtitle }}</p>
         {%- endif -%}
-        {%- if item.media -%}
+        {%- if item.media[0] -%}
+        {%- unless item.estante == false -%}{% include media-estante.html obras=item.media %}{%- endunless -%}
+        <div class="nota-body">{{ item.content }}</div>
+        {%- elsif item.media -%}
         <div class="nota-media-layout">
           <div class="nota-body">{{ item.content }}</div>
           {% include media-review.html variant='nota' media=item.media %}

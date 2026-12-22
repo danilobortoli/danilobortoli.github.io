@@ -4,7 +4,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-  # Atualiza os filmes do Letterboxd na página /agora uma vez por dia
+  # Atualiza os filmes do Letterboxd e os livros do Goodreads na página
+  # /agora uma vez por dia
   # (07:17 em Brasília).
   schedule:
     - cron: "17 10 * * *"
@@ -52,6 +53,9 @@ jobs:
 
       - name: Buscar filmes recentes do Letterboxd
         run: python3 ./atualizar-letterboxd
+
+      - name: Buscar leituras em curso no Goodreads
+        run: python3 ./atualizar-goodreads
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

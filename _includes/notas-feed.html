@@ -18,6 +18,20 @@
 {%- assign c_album  = all_notas | where_exp: "n", "n.media.type == 'álbum'"  | size -%}
 {%- assign c_livro  = all_notas | where_exp: "n", "n.media.type == 'livro'"  | size -%}
 {%- assign c_serie  = all_notas | where_exp: "n", "n.media.type == 'série'"  | size -%}
+{%- comment -%} Notas com várias obras (`media:` em lista): conta obra a obra. {%- endcomment -%}
+{%- for n in all_notas -%}
+  {%- if n.media[0] -%}
+    {%- for m in n.media -%}
+      {%- case m.type -%}
+        {%- when 'filme' -%}{%- assign c_filme = c_filme | plus: 1 -%}
+        {%- when 'canção' -%}{%- assign c_cancao = c_cancao | plus: 1 -%}
+        {%- when 'álbum' -%}{%- assign c_album = c_album | plus: 1 -%}
+        {%- when 'livro' -%}{%- assign c_livro = c_livro | plus: 1 -%}
+        {%- when 'série' -%}{%- assign c_serie = c_serie | plus: 1 -%}
+      {%- endcase -%}
+    {%- endfor -%}
+  {%- endif -%}
+{%- endfor -%}
 
 <section class="notas-index">
 
@@ -42,7 +56,10 @@
         <p class="nota-card-subtitle">{{ nota.subtitle }}</p>
         {%- endif -%}
         {%- comment -%} Blog: mostra a nota inteira — texto, imagens, mídias e sidenotes. {%- endcomment -%}
-        {%- if nota.media -%}
+        {%- if nota.media[0] -%}
+        {%- unless nota.estante == false -%}{% include media-estante.html obras=nota.media %}{%- endunless -%}
+        <div class="nota-body">{{ nota.content }}</div>
+        {%- elsif nota.media -%}
         <div class="nota-media-layout">
           <div class="nota-body">{{ nota.content }}</div>
           {% include media-review.html variant='nota' media=nota.media %}

@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""
+atualizar-goodreads
+-------------------
+Lê a estante pública "currently-reading" do Goodreads e grava os livros
+em _data/goodreads.json, que a página /agora mostra na seção "Lendo".
+
+O Goodreads desligou os RSS das estantes no fim de 2026; a fonte aqui é
+o widget público oficial (o mesmo de Settings → Widgets), que não pede
+login nem chave, mas exige perfil visível para qualquer pessoa.
+
+O usuário vem de `goodreads_usuario` no _config.yml: o número do perfil
+ou o link inteiro (https://www.goodreads.com/user/show/12345-nome). Roda
+no deploy (GitHub Actions) e também pode ser rodado à mão:
+
+    ./atualizar-goodreads
+
+Se a leitura falhar, o script avisa e não quebra o build: a página volta
+a mostrar a lista `lendo` de _data/agora.yml.
+"""
+import html
+import json
+import os
+import re
+import sys
+import time
+import urllib.parse
+import urllib.request
+
+RAIZ = os.path.dirname(os.path.abspath(__file__))
+SAIDA = os.path.join(RAIZ, "_data", "goodreads.json")
+LIMITE = 12  # quantos livros guardar
+ESTANTE = "currently-reading"
+
+
+def usuario():
+    """Número do perfil, tirado do número puro, de '123-nome' ou do link."""
+    valor = os.environ.get("GOODREADS_USUARIO", "").strip()
+    if not valor:
+        with open(os.path.join(RAIZ, "_config.yml"), encoding="utf-8") as f:
+            m = re.search(r'^goodreads_usuario:[ \t]*["\']?([^"\'\s#]*)', f.read(), re.M)
+        valor = m.group(1) if m else ""
+    if not valor:
+        return ""
+    m = re.search(r"(?:^|/)(\d+)(?:[-.?/]|$)", valor)
+    if not m:
+        print(f"⚠️  goodreads: não achei o número do perfil em {valor!r}.")
+        return None
+    return m.group(1)
+
+
+def baixar(user):
+    consulta = urllib.parse.urlencode({
+        "shelf": ESTANTE, "sort": "date_added", "order": "d",
+        "num_books": LIMITE, "cover_size": "medium",
+        "show_author": 1, "show_cover": 1, "show_title": 1,
+    })
+    # O sufixo novo a cada execução evita uma cópia guardada do widget.
+    url = f"https://www.goodreads.com/review/custom_widget/{user}.{int(time.time())}?{consulta}"
+    req = urllib.request.Request(url, headers={"User-Agent": "site-jekyll/1.0"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        js = r.read().decode("utf-8")
+    # O widget é um JavaScript com o HTML dentro de uma string.
+    m = re.search(r"var widget_code = '((?:[^'\\]|\\.)*)'", js, re.S)
+    if not m:
+        raise ValueError("formato inesperado do widget")
+    corpo = re.sub(r"\\(.)", lambda c: "\n" if c.group(1) == "n" else c.group(1), m.group(1), flags=re.S)
+    if "gr_custom_container_" not in corpo:
+        raise ValueError("o widget veio sem estante (o perfil está público?)")
+    return corpo
+
+
+def limpo(trecho):
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", trecho))).strip()
+
+
+def livros(corpo):
+    lista = []
+    for bloco in corpo.split('class="gr_custom_each_container_"')[1:]:
+        t = re.search(r'class="gr_custom_title_">\s*<a[^>]*href="([^"]+)"[^>]*>(.*?)</a>', bloco, re.S)
+        if not t:
+            continue
+        a = re.search(r'class="gr_custom_author_">.*?<a[^>]*>(.*?)</a>', bloco, re.S)
+        c = re.search(r'class="gr_custom_book_container_">.*?<img[^>]*src="([^"]+)"', bloco, re.S)
+        titulo = limpo(t.group(2))
+        # "(Série, #1)" e o subtítulo só pesam na legenda sob a capa.
+        curto = re.sub(r"\s*\([^()]*#[^()]*\)$", "", titulo).split(": ")[0]
+        capa = html.unescape(c.group(1)) if c else ""
+        if "nophoto" in capa:
+            capa = ""
+        # A miniatura tem 75 px de altura; pede a versão de 318 px de largura.
+        capa = re.sub(r"\._S[XY]\d+_\.", "._SX318_.", capa)
+        lista.append({
+            "titulo": titulo,
+            "titulo_curto": curto,
+            "autor": limpo(a.group(1)) if a else "",
+            "capa": capa,
+            "link": html.unescape(t.group(1)).split("?")[0],
+        })
+    return lista[:LIMITE]
+
+
+def main():
+    user = usuario()
+    if user is None:
+        return 0
+    if not user:
+        print("goodreads: `goodreads_usuario` vazio no _config.yml; nada a fazer.")
+        return 0
+
+    try:
+        corpo = baixar(user)
+        lista = livros(corpo)
+        if not lista and "gr_custom_each_container_" in corpo:
+            raise ValueError("não reconheci os livros no widget")
+    except Exception as e:  # rede, perfil errado ou privado, formato novo
+        print(f"⚠️  goodreads: não foi possível ler a estante de {user}: {e}")
+        return 0
+
+    dados = {
+        "usuario": user,
+        "perfil": f"https://www.goodreads.com/review/list/{user}?shelf={ESTANTE}",
+        "livros": lista,
+    }
+    os.makedirs(os.path.dirname(SAIDA), exist_ok=True)
+    with open(SAIDA, "w", encoding="utf-8") as f:
+        json.dump(dados, f, ensure_ascii=False, indent=2)
+    print(f"✅ goodreads: {len(lista)} livro(s) de {user} em _data/goodreads.json")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

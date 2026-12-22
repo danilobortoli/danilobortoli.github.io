@@ -22,6 +22,11 @@ escrevendo: |
 # ---------------------------------------------------------------------
 # LIVROS
 # ---------------------------------------------------------------------
+# Com `goodreads_usuario` preenchido no _config.yml, a página mostra a
+# estante "currently-reading" do Goodreads no lugar desta lista. Ela
+# continua valendo como reserva, se o Goodreads não responder ou se a
+# estante estiver vazia.
+#
 # Para cada livro, você pode preencher só o que tiver:
 #   titulo:           obrigatório
 #   autor:            opcional (vem do OpenLibrary se houver ID)

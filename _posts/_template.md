@@ -23,6 +23,17 @@ image: /assets/images/hero-image.jpg
 #   # ano: 2024
 #   # generos: "Drama, Ficção Científica"
 #   # capa: /assets/images/poster.jpg   # URL ou caminho local para poster/capa
+# Mais de uma obra? Faça de `media:` uma lista (cada item começa com "- "):
+# as capas aparecem lado a lado, numa estante acima do texto.
+# media:
+#   - type: livro
+#     openlibrary_id: "OL45804W"
+#   - type: filme
+#     tmdb_id: 550
+#     nota: 9
+# Para pôr uma delas na margem, ao lado do parágrafo que a comenta, comece o
+# parágrafo com o include obra.html, n=posição na lista (ver README).
+# estante: false      # esconde a estante e deixa só as obras na margem
 ---
 
 Comece a escrever seu post aqui em Markdown...

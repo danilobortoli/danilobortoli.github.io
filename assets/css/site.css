@@ -874,8 +874,9 @@ a:hover {
   letter-spacing: 0.04em;
   color: var(--color-text-muted);
 }
-/* Letterboxd: vistos recentemente (dados de _data/letterboxd.json) */
-.agora-letterboxd .eyebrow a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+/* Letterboxd e Goodreads (dados de _data/letterboxd.json e goodreads.json) */
+.agora-letterboxd .eyebrow a,
+.agora-goodreads .eyebrow a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .lb-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
@@ -892,6 +893,7 @@ a:hover {
   margin-bottom: 6px;
   transition: opacity 0.2s ease;
 }
+.lb-poster--vazio { display: block; background: var(--color-surface-alt); }
 .lb-film:hover .lb-poster { opacity: 0.85; }
 .lb-title {
   font-family: var(--font-serif);
@@ -1505,6 +1507,84 @@ figcaption {
 .media-review--marginalia { float: right; clear: right; margin-right: -300px; width: 260px; }
 @media (max-width: 1180px) {
   .media-review--marginalia { float: none; margin-right: 0; width: auto; max-width: 520px; }
+}
+
+/* Estante: várias obras na mesma nota ou ensaio (_includes/media-estante.html).
+   As capas mantêm a proporção e se apoiam na mesma linha, como na prateleira;
+   as legendas alinham entre si por subgrid. */
+.estante {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 132px));
+  column-gap: 26px;
+  row-gap: 0;
+  max-width: 764px;
+  margin: 10px 0 34px;
+}
+.media-review--estante {
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  align-content: start;
+  gap: 0;
+  max-width: none;
+  margin: 0 0 22px;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.media-review--estante .media-review-cover {
+  width: auto;
+  align-self: end;
+  margin-bottom: 12px;
+}
+.media-review--estante .media-review-img {
+  width: 100%;
+  height: auto;
+  margin: 0;
+  background: none;
+  outline: 1px solid var(--color-border);
+  outline-offset: -1px;
+}
+.media-review--estante .media-review-placeholder,
+.media-review--margem .media-review-placeholder { aspect-ratio: 2 / 3; background: var(--color-surface-alt); }
+.media-review--estante .media-review-type { font-size: 10px; margin-bottom: 4px; }
+.media-review--estante .media-review-title { font-size: 1.08rem; line-height: 1.22; margin: 0 0 4px; }
+.estante-meta {
+  font-family: var(--font-sans);
+  font-style: normal;
+  font-size: 11px;
+  line-height: 1.45;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+}
+.estante-meta > span:first-child { display: block; }
+.media-review-year:not(:empty) + .estante-nota::before { content: " · "; color: var(--color-text-muted); }
+.estante-nota { color: var(--color-text-primary); white-space: nowrap; }
+
+/* Obra na margem (_includes/obra.html): a mesma geometria da sidenote. */
+.media-review--margem {
+  float: right;
+  clear: right;
+  width: 40%;
+  max-width: none;
+  margin: 0.4rem -45% 1.2rem 0;
+  padding: 0;
+  gap: 14px;
+  background: none;
+  border: 0;
+  text-align: left;
+  text-indent: 0;
+  hyphens: manual;
+}
+.media-review--margem .media-review-cover { width: 72px; }
+.media-review--margem .media-review-img { width: 72px; height: auto; margin: 0; background: none; }
+.media-review--margem .media-review-title { display: block; font-size: 1.05rem; line-height: 1.22; margin: 0 0 4px; }
+.media-review--margem .estante-meta { display: block; }
+@media (max-width: 1180px) {
+  .post-content .media-review--margem { float: none; width: auto; margin: 14px 0 18px; }
+}
+@media (max-width: 919px) {
+  .nota-body .media-review--margem { float: none; width: auto; margin: 14px 0 18px; }
 }
 
 /* ============================================================

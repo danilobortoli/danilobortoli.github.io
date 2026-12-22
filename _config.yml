@@ -69,6 +69,12 @@ tmdb_api_key: "eaf970feafeeed38a6b698f623c66e94"
 # na página /agora (o deploy roda ./atualizar-letterboxd). Vazio = oculto.
 letterboxd_usuario: "danilobortoli"
 
+# Goodreads: perfil cuja estante "currently-reading" alimenta "Lendo" na
+# página /agora (o deploy roda ./atualizar-goodreads). Cole o link do perfil
+# (https://www.goodreads.com/user/show/12345-nome) ou só o número. Vazio, ou
+# se a leitura falhar, vale a lista `lendo` de _data/agora.yml.
+goodreads_usuario: ""
+
 # Exclude from processing
 exclude:
   - README.md
@@ -84,6 +90,7 @@ exclude:
   - nova-imagem
   - gerar-paginas-notas
   - atualizar-letterboxd
+  - atualizar-goodreads
   - Gemfile
   - Gemfile.lock
   # Documentação interna e páginas de demonstração: não devem entrar no

@@ -36,77 +36,80 @@ title: Avaliações
 
 <section class="avaliacoes-grid" id="avaliacoes-grid">
   {% for item in all_items %}
-  <a href="{{ item.url | relative_url }}" class="avaliacao-card" data-media-type="{{ item.media.type }}"
-    {% if item.media.tmdb_id %}data-tmdb-id="{{ item.media.tmdb_id }}"{% endif %}
-    {% if item.media.musicbrainz_id %}data-musicbrainz-id="{{ item.media.musicbrainz_id }}"{% endif %}
-    {% if item.media.openlibrary_id %}data-openlibrary-id="{{ item.media.openlibrary_id }}"{% endif %}>
+  {%- comment -%} `media:` pode ser uma obra só ou uma lista: um cartão por obra. {%- endcomment -%}
+  {%- if item.media[0] -%}{%- assign obras = item.media -%}{%- else -%}{%- assign obras = "" | split: "" | push: item.media -%}{%- endif -%}
+  {% for obra in obras %}
+  <a href="{{ item.url | relative_url }}" class="avaliacao-card" data-media-type="{{ obra.type }}"
+    {% if obra.tmdb_id %}data-tmdb-id="{{ obra.tmdb_id }}"{% endif %}
+    {% if obra.musicbrainz_id %}data-musicbrainz-id="{{ obra.musicbrainz_id }}"{% endif %}
+    {% if obra.openlibrary_id %}data-openlibrary-id="{{ obra.openlibrary_id }}"{% endif %}>
 
     <div class="avaliacao-cover">
-      {% if item.media.capa %}
-      <img src="{{ item.media.capa }}" alt="Capa" class="avaliacao-img">
+      {% if obra.capa %}
+      <img src="{{ obra.capa }}" alt="Capa" class="avaliacao-img">
       {% else %}
       <div class="avaliacao-img avaliacao-placeholder"></div>
       {% endif %}
     </div>
 
     <div class="avaliacao-info">
-      {% if item.media.type == "filme" %}
+      {% if obra.type == "filme" %}
         <span class="avaliacao-type">Filme</span>
-      {% elsif item.media.type == "série" %}
+      {% elsif obra.type == "série" %}
         <span class="avaliacao-type">Série</span>
-      {% elsif item.media.type == "álbum" %}
+      {% elsif obra.type == "álbum" %}
         <span class="avaliacao-type">Álbum</span>
-      {% elsif item.media.type == "canção" %}
+      {% elsif obra.type == "canção" %}
         <span class="avaliacao-type">Canção</span>
-      {% elsif item.media.type == "livro" %}
+      {% elsif obra.type == "livro" %}
         <span class="avaliacao-type">Livro</span>
       {% endif %}
 
-      {% if item.media.titulo %}
-      <h3 class="avaliacao-title">{{ item.media.titulo }}</h3>
+      {% if obra.titulo %}
+      <h3 class="avaliacao-title">{{ obra.titulo }}</h3>
       {% else %}
       <h3 class="avaliacao-title"></h3>
       {% endif %}
 
       <div class="avaliacao-meta">
-        {% if item.media.type == "filme" %}
-          {% if item.media.diretor %}
-          <span class="avaliacao-creator">{{ item.media.diretor }}</span>
+        {% if obra.type == "filme" %}
+          {% if obra.diretor %}
+          <span class="avaliacao-creator">{{ obra.diretor }}</span>
           {% else %}
           <span class="avaliacao-creator"></span>
           {% endif %}
-        {% elsif item.media.type == "série" %}
-          {% if item.media.criador %}
-          <span class="avaliacao-creator">{{ item.media.criador }}</span>
+        {% elsif obra.type == "série" %}
+          {% if obra.criador %}
+          <span class="avaliacao-creator">{{ obra.criador }}</span>
           {% else %}
           <span class="avaliacao-creator"></span>
           {% endif %}
-        {% elsif item.media.type == "livro" %}
-          {% if item.media.autor %}
-          <span class="avaliacao-creator">{{ item.media.autor }}</span>
+        {% elsif obra.type == "livro" %}
+          {% if obra.autor %}
+          <span class="avaliacao-creator">{{ obra.autor }}</span>
           {% else %}
           <span class="avaliacao-creator"></span>
           {% endif %}
         {% else %}
-          {% if item.media.artista %}
-          <span class="avaliacao-creator">{{ item.media.artista }}</span>
+          {% if obra.artista %}
+          <span class="avaliacao-creator">{{ obra.artista }}</span>
           {% else %}
           <span class="avaliacao-creator"></span>
           {% endif %}
         {% endif %}
 
-        {% if item.media.ano %}
-        <span class="avaliacao-year">({{ item.media.ano }})</span>
+        {% if obra.ano %}
+        <span class="avaliacao-year">({{ obra.ano }})</span>
         {% else %}
         <span class="avaliacao-year"></span>
         {% endif %}
       </div>
 
-      {% if item.media.nota %}
+      {% if obra.nota %}
       <div class="avaliacao-rating">
-        <span class="avaliacao-rating-value">{{ item.media.nota }}</span><span class="avaliacao-rating-max">/10</span>
+        <span class="avaliacao-rating-value">{{ obra.nota }}</span><span class="avaliacao-rating-max">/10</span>
         <div class="avaliacao-rating-bar">
-          <div class="avaliacao-rating-fill" style="width: {{ item.media.nota | times: 10 }}%"></div>
+          <div class="avaliacao-rating-fill" style="width: {{ obra.nota | times: 10 }}%"></div>
         </div>
       </div>
       {% endif %}
@@ -116,6 +119,7 @@ title: Avaliações
       </time>
     </div>
   </a>
+  {% endfor %}
   {% endfor %}
 </section>
 

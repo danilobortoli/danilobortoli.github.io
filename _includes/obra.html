@@ -1,0 +1,21 @@
+{%- comment -%}
+Obra na margem — põe a capa e a ficha curta de uma das obras de `media:` ao
+lado do parágrafo que fala dela (em telas estreitas, logo abaixo).
+
+Uso, no meio ou no começo do parágrafo:
+{% include obra.html n=2 %}
+
+Parâmetros:
+- n: (obrigatório) posição da obra na lista `media:`, a partir de 1
+{%- endcomment -%}
+{%- assign _i = include.n | minus: 1 -%}
+{%- assign m = page.media[_i] -%}
+{%- if m -%}
+{%- case m.type -%}
+  {%- when 'filme' -%}{%- assign _criador = m.diretor -%}{%- assign _classe = 'director' -%}
+  {%- when 'série' -%}{%- assign _criador = m.criador -%}{%- assign _classe = 'director' -%}
+  {%- when 'livro' -%}{%- assign _criador = m.autor -%}{%- assign _classe = 'author' -%}
+  {%- else -%}{%- assign _criador = m.artista -%}{%- assign _classe = 'artist' -%}
+{%- endcase -%}
+<span class="media-review media-review--margem" data-media-type="{{ m.type }}"{% if m.tmdb_id %} data-tmdb-id="{{ m.tmdb_id }}"{% endif %}{% if m.musicbrainz_id %} data-musicbrainz-id="{{ m.musicbrainz_id }}"{% endif %}{% if m.openlibrary_id %} data-openlibrary-id="{{ m.openlibrary_id }}"{% endif %}><span class="media-review-cover">{% if m.capa %}<img src="{{ m.capa }}" alt="" class="media-review-img">{% else %}<span class="media-review-img media-review-placeholder"></span>{% endif %}</span><span class="media-review-info"><span class="media-review-title">{{ m.titulo | escape }}</span><span class="estante-meta"><span class="media-review-{{ _classe }}">{{ _criador | escape }}</span><span class="media-review-year">{{ m.ano }}</span>{% if m.nota %}<span class="estante-nota">{{ m.nota | replace: '.', ',' }}/10</span>{% endif %}</span></span></span>
+{%- endif -%}

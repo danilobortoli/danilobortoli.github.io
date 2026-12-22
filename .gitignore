@@ -13,3 +13,6 @@ vendor/
 
 # Gerado no deploy por ./atualizar-letterboxd
 _data/letterboxd.json
+
+# Gerado no deploy por ./atualizar-goodreads
+_data/goodreads.json
