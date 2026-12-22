@@ -11,6 +11,11 @@
   // 1. Estado
   // ===========================================================================
 
+  const novaObra = (type) => ({
+    type: type || 'livro', id: '', titulo: '', creator: '', ano: '', generos: '',
+    publisher: '', album: '', capa: '', nota: '',
+  });
+
   const state = {
     draftId: null,         // id do rascunho atual no localStorage
     doc: 'post',          // 'post' | 'nota' | 'media' | 'artigo'
@@ -22,23 +27,16 @@
       date: new Date(),
       category: '',
       image: '',
-      media: {
-        type: 'livro',
-        id: '',
-        titulo: '',
-        creator: '',
-        ano: '',
-        generos: '',
-        publisher: '',
-        album: '',
-        capa: '',
-        nota: '',
-      },
+      obras: [novaObra()],   // filmes, livros, discos… (`media:` no front matter)
+      media: null,           // a obra aberta nos campos: sempre um item de `obras`
+      obrasAbertas: false,   // campos de obra à mostra em Post e Nota
+      estante: true,         // false: só as obras postas na margem
       artigo: { capitulo: '', serie: '', numero: '', formato: 'colunas', capitular: true, continua: false },
     },
     savedAt: null,
     published: null,    // { at, path, commit } depois de publicar no GitHub
   };
+  state.meta.media = state.meta.obras[0];
 
   // ===========================================================================
   // 2. Helpers
@@ -105,6 +103,8 @@
     return md;
   }
 
+  const OBRA_INCLUDE = /\{%-?\s*include\s+obra\.html\s+n\s*=\s*["']?(\d+)["']?\s*-?%\}/g;
+
   function preprocessMarkdown(md) {
     if (!md) return '';
 
@@ -149,6 +149,8 @@
       const cap = a.caption ? `<figcaption>${escapeHtml(a.caption)}</figcaption>` : '';
       return `\n\n<figure class="fullwidth"><img src="${escapeAttr(a.src || '')}" alt="${escapeAttr(a.alt || '')}"/>${cap}</figure>\n\n`;
     });
+
+    md = md.replace(OBRA_INCLUDE, (_, n) => obraMargemHtml(parseInt(n, 10)));
 
     // Includes do artigo "vintage" (ver _includes/figura-artigo.html etc.)
     md = md.replace(/\{%\s*include\s+figura-artigo\.html\s+([^%]+)%\}/g, (_, args) => {
@@ -233,6 +235,7 @@
       if (isArt) scheduleTypeset();
     }
     updatePreviewMeta();
+    updateObrasUI();
     updateMediaPreview();
     updateStatusBar();
     updateFilenameDisplay();
@@ -309,34 +312,97 @@
     }
   }
 
+  const creatorLabels = { livro: 'Autor', filme: 'Diretor', série: 'Criador', álbum: 'Artista', canção: 'Artista' };
+
+  // Campos manuais têm prioridade; os dados buscados pelo ID preenchem o resto.
+  function obraDados(m) {
+    const cached = m.id ? mediaFetchCache[m.type + ':' + m.id] : null;
+    const fetched = (cached && typeof cached === 'object') ? cached : {};
+    return {
+      titulo: m.titulo || fetched.title || '',
+      creator: m.creator || fetched.creator || '',
+      ano: m.ano || fetched.year || '',
+      generos: m.generos || fetched.genres || '',
+      publisher: m.publisher || fetched.publisher || '',
+      album: m.album || fetched.album || '',
+      capa: m.capa || fetched.coverUrl || '',
+    };
+  }
+
+  const obraVazia = (m) => !Object.keys(m).some(k => k !== 'type' && m[k]);
+
+  // As obras que vão para o front matter. As vazias do fim ficam de fora; uma
+  // vazia no meio fica, para a numeração de obra.html n=… não mudar.
+  function obrasSaida() {
+    if (state.doc === 'artigo') return [];
+    const lista = state.meta.obras.slice();
+    while (lista.length && obraVazia(lista[lista.length - 1])) lista.pop();
+    if (!lista.length && state.doc === 'media') lista.push(state.meta.obras[0]);
+    return lista;
+  }
+
+  // `media:` vira lista com duas ou mais obras, ou quando o texto põe a única
+  // obra na margem (obra.html lê a lista pela posição).
+  function obrasEmLista(lista) {
+    return lista.length > 1 || (lista.length === 1 && state.source.search(OBRA_INCLUDE) >= 0);
+  }
+
+  function obraLinhaMeta(m, d) {
+    const nota = m.nota ? `<span class="estante-nota">${escapeHtml(String(m.nota).replace('.', ','))}/10</span>` : '';
+    return `<span class="estante-meta"><span>${escapeHtml(d.creator)}</span><span class="media-review-year">${escapeHtml(d.ano)}</span>${nota}</span>`;
+  }
+
+  // Espelha _includes/media-estante.html
+  function estanteHtml(lista) {
+    return lista.map(m => {
+      const d = obraDados(m);
+      const capa = d.capa
+        ? `<img src="${escapeAttr(resolveImageSrc(d.capa))}" alt="" class="media-review-img"/>`
+        : '<div class="media-review-img media-review-placeholder"></div>';
+      return `<div class="media-review media-review--estante"><div class="media-review-cover">${capa}</div>` +
+        `<span class="media-review-type">${capitalize(m.type)}</span>` +
+        `<span class="media-review-title">${escapeHtml(d.titulo)}</span>${obraLinhaMeta(m, d)}</div>`;
+    }).join('');
+  }
+
+  // Espelha _includes/obra.html. `data-obra-n` leva de volta ao include.
+  function obraMargemHtml(n) {
+    const m = state.doc === 'artigo' ? null : state.meta.obras[n - 1];
+    const abre = `<span class="media-review media-review--margem" contenteditable="false" data-obra-n="${n}">`;
+    if (!m) return `${abre}<span class="media-review-info"><span class="media-review-title">Obra ${n} não existe na lista</span></span></span>`;
+    const d = obraDados(m);
+    const capa = d.capa
+      ? `<img src="${escapeAttr(resolveImageSrc(d.capa))}" alt="" class="media-review-img"/>`
+      : '<span class="media-review-img media-review-placeholder"></span>';
+    return `${abre}<span class="media-review-cover">${capa}</span><span class="media-review-info">` +
+      `<span class="media-review-title">${escapeHtml(d.titulo || 'Obra ' + n)}</span>${obraLinhaMeta(m, d)}</span></span>`;
+  }
+
   function updateMediaPreview() {
+    // No modo Tufte o texto não é re-renderizado: atualiza só as obras na margem.
+    if (state.mode === 'tufte') {
+      $$('[data-obra-n]', previewContent).forEach(el => {
+        el.outerHTML = obraMargemHtml(parseInt(el.dataset.obraN, 10));
+      });
+    }
     const aside = $('#ed-preview-media');
-    if (state.doc !== 'media') {
+    const lista = obrasSaida();
+    scheduleMediaFetch(lista);
+    if (!lista.length) {
       aside.hidden = true;
       return;
     }
-    const m = state.meta.media;
-    const labels = {
-      livro: { creator: 'Autor' },
-      filme: { creator: 'Diretor' },
-      série: { creator: 'Criador' },
-      álbum: { creator: 'Artista' },
-      canção: { creator: 'Artista' },
-    }[m.type] || { creator: 'Autor' };
-
-    // Manual fields take priority; fetched data (by external ID) fills the gaps.
-    const fetched = (m.id && typeof mediaFetchCache[m.type + ':' + m.id] === 'object')
-      ? mediaFetchCache[m.type + ':' + m.id] : {};
-    const titulo = m.titulo || fetched.title || '';
-    const creator = m.creator || fetched.creator || '';
-    const ano = m.ano || fetched.year || '';
-    const generos = m.generos || fetched.genres || '';
-    const publisher = m.publisher || fetched.publisher || '';
-    const album = m.album || fetched.album || '';
-    const capa = m.capa || fetched.coverUrl || '';
+    if (obrasEmLista(lista)) {
+      aside.className = 'estante';
+      aside.innerHTML = estanteHtml(lista);
+      aside.hidden = state.meta.estante === false;
+      return;
+    }
+    const m = lista[0];
+    const { titulo, creator, ano, generos, publisher, album, capa } = obraDados(m);
 
     const fields = [];
-    if (creator) fields.push(`<div class="media-review-field"><dt>${labels.creator}</dt><dd>${escapeHtml(creator)}</dd></div>`);
+    if (creator) fields.push(`<div class="media-review-field"><dt>${creatorLabels[m.type] || 'Autor'}</dt><dd>${escapeHtml(creator)}</dd></div>`);
     if (m.type === 'canção' && album) fields.push(`<div class="media-review-field"><dt>Álbum</dt><dd>${escapeHtml(album)}</dd></div>`);
     if (m.type === 'livro' && publisher) fields.push(`<div class="media-review-field"><dt>Editora</dt><dd>${escapeHtml(publisher)}</dd></div>`);
     if (ano) fields.push(`<div class="media-review-field"><dt>Ano</dt><dd>${escapeHtml(ano)}</dd></div>`);
@@ -365,8 +431,6 @@
         <dl class="media-review-meta">${fields.join('')}</dl>
         ${ratingHtml}
       </div>`;
-
-    scheduleMediaFetch(m.type, m.id);
   }
 
   // ---------------------------------------------------------------------------
@@ -377,12 +441,15 @@
   const mediaFetchCache = {};
   let mediaFetchTimer = null;
 
-  function scheduleMediaFetch(type, id) {
+  function scheduleMediaFetch(lista) {
     clearTimeout(mediaFetchTimer);
-    if (!id) return;
-    const key = type + ':' + id;
-    if (mediaFetchCache[key] !== undefined) return;
-    mediaFetchTimer = setTimeout(function () { runMediaFetch(type, id); }, 600);
+    const faltam = lista
+      .filter(m => m.id && mediaFetchCache[m.type + ':' + m.id] === undefined)
+      .map(m => [m.type, m.id]);
+    if (!faltam.length) return;
+    mediaFetchTimer = setTimeout(function () {
+      faltam.forEach(([type, id]) => runMediaFetch(type, id));
+    }, 600);
   }
 
   function runMediaFetch(type, id) {
@@ -404,8 +471,7 @@
         mediaFetchCache[key] = {};
       })
       .then(function () {
-        const cur = state.meta.media;
-        if (state.doc === 'media' && cur.type === type && cur.id === id) updateMediaPreview();
+        if (obrasSaida().some(m => m.type === type && m.id === id)) render();
       });
   }
 
@@ -617,6 +683,34 @@
     return String(s);
   }
 
+  function obraYaml(md) {
+    const out = [`type: ${md.type}`];
+    if (md.id) {
+      if (md.type === 'filme' || md.type === 'série') out.push(`tmdb_id: ${md.id}`);
+      else if (md.type === 'álbum' || md.type === 'canção') out.push(`musicbrainz_id: "${md.id}"`);
+      else out.push(`openlibrary_id: "${md.id}"`);
+    }
+    if (md.titulo) out.push(`titulo: ${yamlString(md.titulo)}`);
+    if (md.creator) out.push(`${(creatorLabels[md.type] || 'Autor').toLowerCase()}: ${yamlString(md.creator)}`);
+    if (md.type === 'canção' && md.album) out.push(`album: ${yamlString(md.album)}`);
+    if (md.type === 'livro' && md.publisher) out.push(`editora: ${yamlString(md.publisher)}`);
+    if (md.ano) out.push(`ano: ${md.ano}`);
+    if (md.generos) out.push(`generos: ${yamlString(md.generos)}`);
+    if (md.capa) out.push(`capa: ${md.capa}`);
+    if (md.nota) out.push(`nota: ${md.nota}`);
+    return out;
+  }
+
+  function obrasFrontmatter() {
+    const lista = obrasSaida();
+    if (!lista.length) return [];
+    if (!obrasEmLista(lista)) return ['media:'].concat(obraYaml(lista[0]).map(l => '  ' + l));
+    const lines = ['media:'];
+    lista.forEach(m => obraYaml(m).forEach((l, i) => lines.push((i ? '    ' : '  - ') + l)));
+    if (state.meta.estante === false) lines.push('estante: false');
+    return lines;
+  }
+
   function generateFrontmatter() {
     const m = state.meta;
     const d = m.date instanceof Date && !isNaN(m.date) ? m.date : new Date();
@@ -643,28 +737,8 @@
     } else {
       if (m.title) lines.push(`title: ${yamlString(m.title)}`);
       lines.push(`date: ${dateTimeISO(d)}`);
-      if (state.doc === 'media') {
-        const md = m.media;
-        lines.push('media:');
-        if (md.type) lines.push(`  type: ${md.type}`);
-        if (md.id) {
-          if (md.type === 'filme' || md.type === 'série') lines.push(`  tmdb_id: ${md.id}`);
-          else if (md.type === 'álbum' || md.type === 'canção') lines.push(`  musicbrainz_id: "${md.id}"`);
-          else if (md.type === 'livro') lines.push(`  openlibrary_id: "${md.id}"`);
-        }
-        if (md.titulo) lines.push(`  titulo: ${yamlString(md.titulo)}`);
-        if (md.type === 'livro' && md.creator) lines.push(`  autor: ${yamlString(md.creator)}`);
-        else if (md.type === 'filme' && md.creator) lines.push(`  diretor: ${yamlString(md.creator)}`);
-        else if (md.type === 'série' && md.creator) lines.push(`  criador: ${yamlString(md.creator)}`);
-        else if ((md.type === 'álbum' || md.type === 'canção') && md.creator) lines.push(`  artista: ${yamlString(md.creator)}`);
-        if (md.type === 'canção' && md.album) lines.push(`  album: ${yamlString(md.album)}`);
-        if (md.type === 'livro' && md.publisher) lines.push(`  editora: ${yamlString(md.publisher)}`);
-        if (md.ano) lines.push(`  ano: ${md.ano}`);
-        if (md.generos) lines.push(`  generos: ${yamlString(md.generos)}`);
-        if (md.capa) lines.push(`  capa: ${md.capa}`);
-        if (md.nota) lines.push(`  nota: ${md.nota}`);
-      }
     }
+    lines.push(...obrasFrontmatter());
     lines.push('---', '');
     return lines.join('\n');
   }
@@ -977,7 +1051,7 @@
   }
 
   function usedImagePaths() {
-    const text = [state.source, state.meta.image, state.meta.media && state.meta.media.capa].join('\n');
+    const text = [state.source, state.meta.image].concat(obrasSaida().map(m => m.capa)).join('\n');
     return Object.keys(images).filter(p => text.includes(p));
   }
 
@@ -1124,7 +1198,7 @@
     state.source = swap(state.source);
     source.value = state.source;
     state.meta.image = swap(state.meta.image);
-    if (state.meta.media) state.meta.media.capa = swap(state.meta.media.capa);
+    state.meta.obras.forEach(m => { m.capa = swap(m.capa); });
     $('#meta-image').value = state.meta.image || '';
     $('#meta-media-capa').value = state.meta.media.capa || '';
     try {
@@ -1245,7 +1319,10 @@
       btn.addEventListener('click', () => {
         const target = btn.dataset.pickImageFor;
         if (target === 'meta-image') pickImageForField('#meta-image', (v) => state.meta.image = v);
-        else if (target === 'meta-media-capa') pickImageForField('#meta-media-capa', (v) => state.meta.media.capa = v);
+        else if (target === 'meta-media-capa') {
+          const obra = state.meta.media;  // a aba pode mudar enquanto se escolhe o arquivo
+          pickImageForField('#meta-media-capa', (v) => { obra.capa = v; fillMediaFields(); });
+        }
       });
     });
   }
@@ -1302,8 +1379,8 @@
   async function gh(method, path, body, token) {
     const res = await fetch(`https://api.github.com/repos/${GH_REPO}${path}`, {
       method,
-      headers: Object.assign({
-        Authorization: `Bearer ${token}`,
+      cache: 'no-store',  // a API deixa o navegador guardar leituras por 60 s
+      headers: Object.assign(token ? { Authorization: `Bearer ${token}` } : {}, {
         Accept: 'application/vnd.github+json',
         'X-GitHub-Api-Version': '2022-11-28',
       }, body ? { 'Content-Type': 'application/json' } : {}),
@@ -1328,7 +1405,7 @@
 
   function defaultCommitMessage() {
     const kind = state.doc === 'post' ? 'post' : state.doc === 'artigo' ? 'artigo' : 'nota';
-    const t = state.meta.title || (state.doc === 'media' && state.meta.media.titulo) || '';
+    const t = state.meta.title || (state.doc === 'media' && obraDados(state.meta.obras[0]).titulo) || '';
     return t ? `Nova ${kind}: ${t}` : `Nova ${kind}`;
   }
 
@@ -1438,6 +1515,227 @@
   }
 
   // ===========================================================================
+  // 6d. Página Agora: "Advocacia" e "Escrevendo" em _data/agora.yml
+  // ===========================================================================
+  // O arquivo tem comentários e listas mantidos à mão, então nada de reescrever
+  // o YAML inteiro: cada chave é lida e trocada no lugar, o resto não muda.
+
+  const AGORA_PATH = '_data/agora.yml';
+  const AGORA_TEXTOS = ['advocacia', 'escrevendo'];
+  const agora = { original: null, ocupado: false };
+  const AGORA_MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+
+  // "26 de julho de 2026" (como está no arquivo) <-> "2026-07-26" (campo de data)
+  function dataParaCampo(texto) {
+    const m = texto.toLowerCase().match(/(\d{1,2})º?\s+de\s+([a-zç]+)\s+de\s+(\d{4})/);
+    const mes = m ? AGORA_MESES.indexOf(m[2]) + 1 : 0;
+    return mes ? `${m[3]}-${pad2(mes)}-${pad2(parseInt(m[1], 10))}` : '';
+  }
+  function campoParaData(iso) {
+    const [a, m, d] = iso.split('-').map(Number);
+    return `${d} de ${AGORA_MESES[m - 1]} de ${a}`;
+  }
+  const hojeIso = () => formatDateForInput(new Date()).slice(0, 10);
+
+  // Acha `chave:` na coluna 0. Devolve as linhas que ela ocupa e o valor.
+  function yamlChave(linhas, chave) {
+    const ini = linhas.findIndex(l => l.startsWith(chave + ':'));
+    if (ini < 0) throw new Error(`não achei "${chave}:" em ${AGORA_PATH}`);
+    const resto = linhas[ini].slice(chave.length + 1).trim();
+    if (/^[|>]/.test(resto)) {
+      let fim = ini + 1;
+      while (fim < linhas.length && /^(\s|$)/.test(linhas[fim])) fim++;
+      while (fim > ini + 1 && !linhas[fim - 1].trim()) fim--;  // linhas vazias do fim ficam
+      const corpo = linhas.slice(ini + 1, fim);
+      const recuo = (corpo.find(l => l.trim()) || '').match(/^ */)[0].length;
+      return { ini, fim, valor: corpo.map(l => l.slice(recuo).trimEnd()).join('\n').trim() };
+    }
+    let valor = resto;
+    const aspas = resto.match(/^"((?:[^"\\]|\\.)*)"/);
+    const simples = resto.match(/^'((?:[^']|'')*)'/);
+    if (aspas) valor = aspas[1].replace(/\\(.)/g, '$1');
+    else if (simples) valor = simples[1].replace(/''/g, "'");
+    else valor = resto.replace(/(^|\s)#.*$/, '').trim();
+    return { ini, fim: ini + 1, valor };
+  }
+
+  function yamlTroca(yaml, chave, valor, bloco) {
+    const linhas = yaml.split('\n');
+    const { ini, fim } = yamlChave(linhas, chave);
+    const novas = bloco && valor
+      ? [`${chave}: |`].concat(valor.split('\n').map(l => l.trim() ? '  ' + l.trimEnd() : ''))
+      : [`${chave}: "${valor.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`];
+    linhas.splice(ini, fim - ini, ...novas);
+    return linhas.join('\n');
+  }
+
+  // Quebra de linha simples não vale nada em markdown; no campo só atrapalha.
+  function desdobra(texto) {
+    return texto.replace(/([^\n])\n(?![\n]|\s*(?:[-*+>#]\s|\d+[.)]\s))/g, '$1 ').replace(/ {2,}/g, ' ');
+  }
+
+  function agoraLe(yaml) {
+    const linhas = yaml.split('\n');
+    const v = { local: yamlChave(linhas, 'local').valor, data: yamlChave(linhas, 'atualizada_em').valor };
+    AGORA_TEXTOS.forEach(k => { v[k] = desdobra(yamlChave(linhas, k).valor); });
+    return v;
+  }
+
+  async function agoraBaixa(token) {
+    const r = await gh('GET', `/contents/${AGORA_PATH}?ref=${GH_BRANCH}`, null, token);
+    if (!r) throw new Error(`não achei ${AGORA_PATH}` + (token ? ' (o token tem acesso ao repositório?)' : ''));
+    const bytes = Uint8Array.from(atob(r.content.replace(/\s/g, '')), c => c.charCodeAt(0));
+    return { yaml: new TextDecoder().decode(bytes).replace(/\r\n/g, '\n'), sha: r.sha };
+  }
+
+  const agoraCampo = (k) => $('#ed-agora-' + k);
+  const agoraValores = () => ({
+    local: agoraCampo('local').value.trim(),
+    advocacia: agoraCampo('advocacia').value.trim(),
+    escrevendo: agoraCampo('escrevendo').value.trim(),
+  });
+  const agoraMudou = () => {
+    const v = agoraValores();
+    return !!agora.original && Object.keys(v).some(k => v[k] !== agora.original[k]);
+  };
+
+  // A data abre em hoje; o botão ao lado volta à que está no site.
+  function agoraData(iso) {
+    $('#ed-agora-data').value = iso;
+    const atual = agora.original.data;
+    $('#ed-agora-data-atual').textContent = iso && campoParaData(iso) === atual ? 'Igual à do site.' : `No site: ${atual}.`;
+    $('#ed-agora-manter').hidden = !dataParaCampo(atual) || iso === dataParaCampo(atual);
+  }
+
+  function agoraStatus(html, kind) {
+    const el = $('#ed-agora-status');
+    el.innerHTML = html;
+    el.className = 'ed-publish-status' + (kind ? ` ${kind}` : '');
+  }
+
+  function agoraPreview() {
+    AGORA_TEXTOS.forEach(k => {
+      const texto = agoraCampo(k).value.trim();
+      $(`#ed-agora-${k}-preview`).innerHTML = texto
+        ? marked.parse(texto)
+        : '<p class="ed-agora-oculta">Vazia: a seção não aparece na página.</p>';
+    });
+    $('#ed-agora-go').disabled = agora.ocupado || !agora.original;
+  }
+
+  async function showAgoraModal() {
+    $('#ed-agora').hidden = false;
+    $('#ed-agora-token').value = ghToken();
+    agora.original = null;
+    agora.ocupado = true;
+    $('#ed-agora-data-atual').textContent = '';
+    $('#ed-agora-manter').hidden = true;
+    ['local', 'data'].concat(AGORA_TEXTOS).forEach(k => { agoraCampo(k).value = ''; agoraCampo(k).disabled = true; });
+    $('#ed-agora-go').disabled = true;
+    agoraStatus('Buscando o texto atual…');
+    try {
+      // O repositório é público: um token vencido não impede de abrir o painel.
+      const { yaml } = await agoraBaixa(ghToken()).catch(() => agoraBaixa(''));
+      const v = agoraLe(yaml);
+      agora.original = v;
+      Object.keys(v).forEach(k => { agoraCampo(k).value = v[k]; agoraCampo(k).disabled = false; });
+      agoraData(hojeIso());
+      agoraStatus('');
+    } catch (e) {
+      agoraStatus(`Erro: ${escapeHtml(e.message || String(e))}`, 'error');
+    }
+    agora.ocupado = false;
+    agoraPreview();
+  }
+
+  function hideAgoraModal() {
+    if (agora.ocupado) return;
+    if (agoraMudou() && !confirm('Fechar sem publicar? O que você mudou se perde.')) return;
+    agora.original = null;
+    $('#ed-agora').hidden = true;
+  }
+
+  async function publishAgora() {
+    if (agora.ocupado || !agora.original) return;
+    const token = $('#ed-agora-token').value.trim();
+    if (!token) { agoraStatus('Cole um token do GitHub para publicar.', 'error'); $('#ed-agora-token').focus(); return; }
+    const novo = agoraValores();
+    const mudaram = Object.keys(novo).filter(k => novo[k] !== agora.original[k]);
+    const iso = agoraCampo('data').value;
+    if (!iso) { agoraStatus('Escolha a data de atualização.', 'error'); agoraCampo('data').focus(); return; }
+    const data = campoParaData(iso);
+    if (!mudaram.length && data === agora.original.data) { agoraStatus('Nada mudou.'); return; }
+    setGhToken(token);
+    agora.ocupado = true;
+    $('#ed-agora-go').disabled = true;
+    agoraStatus('Publicando…');
+    try {
+      // Relê na hora: o arquivo pode ter mudado desde que o painel abriu.
+      const { yaml, sha } = await agoraBaixa(token);
+      const atual = agoraLe(yaml);
+      const conflito = mudaram.filter(k => atual[k] !== agora.original[k]);
+      if (conflito.length && !confirm(`"${conflito.join('" e "')}" mudou no site depois que você abriu este painel. Substituir pela sua versão?`)) {
+        agoraStatus('Cancelado: nada foi publicado.', 'error');
+        return;
+      }
+      let saida = yaml;
+      mudaram.forEach(k => { saida = yamlTroca(saida, k, novo[k], k !== 'local'); });
+      if (data !== agora.original.data) saida = yamlTroca(saida, 'atualizada_em', data, false);
+      if (saida === yaml) { agoraStatus('A página já está assim; nada a publicar.'); return; }
+      const r = await gh('PUT', `/contents/${AGORA_PATH}`, {
+        message: 'Agora: atualiza ' + (mudaram.length ? mudaram.join(' e ') : 'a data'),
+        content: await blobToBase64(new Blob([saida])),
+        sha, branch: GH_BRANCH,
+      }, token);
+      if (!r) throw new Error('o token não tem permissão de escrita em ' + GH_REPO);
+      agora.original = Object.assign(novo, { data });
+      agoraData(iso);
+      agoraStatus(`Publicado. <a href="${escapeAttr(r.commit.html_url)}" target="_blank" rel="noopener">Ver commit</a> · a página atualiza em alguns minutos.`, 'ok');
+      toast('Página Agora publicada');
+    } catch (e) {
+      agoraStatus(`Erro: ${escapeHtml(e.message || String(e))}`, 'error');
+    } finally {
+      agora.ocupado = false;
+      $('#ed-agora-go').disabled = false;
+    }
+  }
+
+  // Botões B / I / link dos campos: envolvem a seleção com markdown.
+  function agoraFormata(campo, tipo) {
+    const ini = campo.selectionStart, fim = campo.selectionEnd;
+    const sel = campo.value.slice(ini, fim);
+    let antes = '*', depois = '*';
+    if (tipo === 'bold') antes = depois = '**';
+    if (tipo === 'link') {
+      const url = prompt('Endereço do link:', 'https://');
+      if (!url || url === 'https://') return;
+      antes = '['; depois = `](${url.trim()})`;
+    }
+    const miolo = sel || (tipo === 'link' ? 'texto do link' : 'texto');
+    campo.setRangeText(antes + miolo + depois, ini, fim, 'end');
+    campo.focus();
+    campo.setSelectionRange(ini + antes.length, ini + antes.length + miolo.length);
+    agoraPreview();
+  }
+
+  function setupAgoraBindings() {
+    $('#ed-action-agora').addEventListener('click', showAgoraModal);
+    $('#ed-agora-close').addEventListener('click', hideAgoraModal);
+    $('#ed-agora').addEventListener('click', (e) => { if (e.target.id === 'ed-agora') hideAgoraModal(); });
+    $('#ed-agora-go').addEventListener('click', publishAgora);
+    $('#ed-agora-data').addEventListener('input', (e) => { if (agora.original) agoraData(e.target.value); });
+    $('#ed-agora-manter').addEventListener('click', () => agoraData(dataParaCampo(agora.original.data)));
+    AGORA_TEXTOS.forEach(k => agoraCampo(k).addEventListener('input', agoraPreview));
+    $$('[data-agora-fmt]').forEach(b => {
+      b.addEventListener('mousedown', (e) => e.preventDefault());
+      b.addEventListener('click', () => {
+        const campo = agoraCampo(b.dataset.agoraCampo);
+        if (!campo.disabled) agoraFormata(campo, b.dataset.agoraFmt);
+      });
+    });
+  }
+
+  // ===========================================================================
   // 7. Tufte WYSIWYG mode (contenteditable + Turndown)
   // ===========================================================================
 
@@ -1493,6 +1791,11 @@
     turndown.addRule('marginnoteSpan', {
       filter: (n) => n.classList && n.classList.contains('marginnote'),
       replacement: () => '',
+    });
+
+    turndown.addRule('obraMargem', {
+      filter: (n) => n.hasAttribute && n.hasAttribute('data-obra-n'),
+      replacement: (content, node) => `{% include obra.html n=${node.getAttribute('data-obra-n')} %}`,
     });
 
     turndown.addRule('newthought', {
@@ -1703,9 +2006,8 @@
   function updateMediaTypeFields() {
     const t = state.meta.media.type;
 
-    const creatorMap = { livro: 'Autor', filme: 'Diretor', série: 'Criador', álbum: 'Artista', canção: 'Artista' };
     const creatorLabel = $('[data-creator-label]');
-    if (creatorLabel) creatorLabel.textContent = creatorMap[t] || 'Autor';
+    if (creatorLabel) creatorLabel.textContent = creatorLabels[t] || 'Autor';
 
     const idMap = {
       livro:  { label: 'ID Open Library', ph: 'OL…W ou OL…M' },
@@ -1722,6 +2024,145 @@
 
     $('.ed-meta-publisher').hidden = (t !== 'livro');
     $('.ed-meta-album').hidden = (t !== 'canção');
+  }
+
+  // ---------------------------------------------------------------------------
+  // Obras: várias fichas de mídia no mesmo texto, uma por aba
+  // ---------------------------------------------------------------------------
+
+  function obrasVisiveis() {
+    return state.doc === 'media' ||
+      (state.doc !== 'artigo' && (state.meta.obrasAbertas || state.meta.obras.some(m => !obraVazia(m))));
+  }
+
+  function fillMediaFields() {
+    const m = state.meta.media;
+    $('#meta-media-type').value = m.type || 'livro';
+    ['id', 'titulo', 'creator', 'ano', 'generos', 'publisher', 'album', 'capa', 'nota'].forEach(k => {
+      $('#meta-media-' + k).value = m[k] || '';
+    });
+    updateMediaTypeFields();
+  }
+
+  function selectObra(i) {
+    state.meta.media = state.meta.obras[i];
+    fillMediaFields();
+    updateObrasUI();
+  }
+
+  function addObra() {
+    if (!obrasVisiveis()) {
+      state.meta.obrasAbertas = true;
+      selectObra(0);
+    } else {
+      const obras = state.meta.obras;
+      const ultima = obras[obras.length - 1];
+      if (!obraVazia(ultima)) obras.push(novaObra(ultima.type));
+      selectObra(obras.length - 1);
+    }
+    render();
+    autosave();
+    $('#meta-media-id').focus();
+  }
+
+  // Acompanha a mudança de posição das obras nos {% include obra.html n=… %} do
+  // texto. `novo(n)` devolve a posição nova, ou null para tirar a referência.
+  function renumberObras(novo) {
+    if (state.mode === 'tufte') {
+      $$('[data-obra-n]', previewContent).forEach(el => {
+        const n = novo(parseInt(el.dataset.obraN, 10));
+        if (n) el.dataset.obraN = n; else el.remove();
+      });
+    }
+    const pos = source.selectionStart;
+    state.source = state.source.replace(OBRA_INCLUDE, (_, n) => {
+      const k = novo(parseInt(n, 10));
+      return k ? `{% include obra.html n=${k} %}` : '';
+    });
+    source.value = state.source;
+    source.selectionStart = source.selectionEnd = Math.min(pos, state.source.length);
+  }
+
+  function removeObra() {
+    const obras = state.meta.obras;
+    const i = obras.indexOf(state.meta.media);
+    const nome = obraDados(obras[i]).titulo;
+    if (!obraVazia(obras[i]) && !confirm(`Remover ${nome ? `"${nome}"` : 'esta obra'} deste texto?`)) return;
+    obras.splice(i, 1);
+    renumberObras(n => n === i + 1 ? null : n > i + 1 ? n - 1 : n);
+    if (!obras.length) {
+      obras.push(novaObra());
+      state.meta.obrasAbertas = false;
+    }
+    selectObra(Math.min(i, obras.length - 1));
+    render();
+    autosave();
+  }
+
+  function moveObra() {
+    const obras = state.meta.obras;
+    const i = obras.indexOf(state.meta.media);
+    if (i < 1) return;
+    [obras[i - 1], obras[i]] = [obras[i], obras[i - 1]];
+    renumberObras(n => n === i ? i + 1 : n === i + 1 ? i : n);
+    render();
+    autosave();
+  }
+
+  // Põe a obra aberta na margem do parágrafo em que está o cursor.
+  function obraNaMargem() {
+    const n = state.meta.obras.indexOf(state.meta.media) + 1;
+    if (state.mode === 'tufte') {
+      const sel = window.getSelection();
+      let el = sel.rangeCount ? sel.getRangeAt(0).startContainer : null;
+      if (!el || el === previewContent || !previewContent.contains(el)) el = previewContent.firstElementChild;
+      else while (el.parentNode !== previewContent) el = el.parentNode;
+      if (!el || el.nodeType !== 1) { toast('Clique antes no parágrafo que fala da obra'); return; }
+      el.insertAdjacentHTML('afterbegin', obraMargemHtml(n));
+      scheduleTufteSync();
+      return;
+    }
+    const pos = source.selectionStart;
+    const quebra = state.source.slice(0, pos).match(/[\s\S]*\n[ \t]*\n/);
+    const ini = quebra ? quebra[0].length : 0;
+    const inc = `{% include obra.html n=${n} %}`;
+    state.source = state.source.slice(0, ini) + inc + state.source.slice(ini);
+    source.value = state.source;
+    source.focus();
+    source.selectionStart = source.selectionEnd = pos + inc.length;
+    render();
+    autosave();
+  }
+
+  function updateObrasUI() {
+    const visiveis = obrasVisiveis();
+    const obras = state.meta.obras;
+    const atual = obras.indexOf(state.meta.media);
+    htmlEl.toggleAttribute('data-obras', visiveis);
+    $('#ed-obras-abas').innerHTML = !visiveis ? '' : obras.map((m, i) => {
+      const nome = obraDados(m).titulo || capitalize(m.type);
+      return `<button type="button" class="ed-obra-aba${i === atual ? ' active' : ''}" data-obra="${i}" aria-pressed="${i === atual}">${i + 1}. <em>${escapeHtml(nome)}</em></button>`;
+    }).join('');
+    $('#ed-obras-acoes').hidden = !visiveis;
+    $('#ed-obra-mover').disabled = atual < 1;
+    $('#ed-obra-remover').disabled = obras.length === 1 && obraVazia(obras[0]) && state.doc === 'media';
+    $('#ed-obra-margem').disabled = obraVazia(state.meta.media);
+    $('#ed-obras-estante').hidden = !obrasEmLista(obrasSaida());
+    $('#meta-estante').checked = state.meta.estante !== false;
+  }
+
+  function setupObrasBindings() {
+    $('#ed-obras-abas').addEventListener('click', (e) => {
+      const aba = e.target.closest('[data-obra]');
+      if (aba) selectObra(parseInt(aba.dataset.obra, 10));
+    });
+    $('#ed-obra-nova').addEventListener('click', addObra);
+    $('#ed-obra-mover').addEventListener('click', moveObra);
+    $('#ed-obra-remover').addEventListener('click', removeObra);
+    // Sem isto o clique tiraria o cursor do parágrafo no modo Tufte.
+    $('#ed-obra-margem').addEventListener('mousedown', (e) => e.preventDefault());
+    $('#ed-obra-margem').addEventListener('click', obraNaMargem);
+    bindCheck('#meta-estante', (v) => state.meta.estante = v);
   }
 
   // ===========================================================================
@@ -1787,6 +2228,8 @@
     document.addEventListener('keydown', handleKeydown);
     source.addEventListener('keydown', handleSourceKeydown);
 
+    setupObrasBindings();
+    setupAgoraBindings();
     setupImageDropAndPaste();
     setupPublishBindings();
   }
@@ -1819,6 +2262,16 @@
   function handleKeydown(e) {
     const mod = e.metaKey || e.ctrlKey;
     const key = e.key.toLowerCase();
+    if (!$('#ed-agora').hidden) {
+      // Com o painel Agora aberto, os atalhos valem para ele, não para o texto atrás.
+      const campo = AGORA_TEXTOS.map(agoraCampo).find(c => c === e.target);
+      const fmt = { b: 'bold', i: 'italic', k: 'link' }[key];
+      if (e.key === 'Escape') hideAgoraModal();
+      else if (mod && e.key === 'Enter') { e.preventDefault(); publishAgora(); }
+      else if (mod && !e.shiftKey && fmt && campo) { e.preventDefault(); agoraFormata(campo, fmt); }
+      else if (mod && key === 's') e.preventDefault();
+      return;
+    }
     if (mod && !e.shiftKey && key === 'b') { e.preventDefault(); cmds.bold(); }
     else if (mod && !e.shiftKey && key === 'i') { e.preventDefault(); cmds.italic(); }
     else if (mod && !e.shiftKey && key === 'k') { e.preventDefault(); cmds.link(); }
@@ -2149,15 +2602,15 @@
       title: '', subtitle: '', date: new Date(), category: '', image: '',
       ...(d.meta || {}),
       date: d.meta && d.meta.date ? new Date(d.meta.date) : new Date(),
-      media: {
-        type: 'livro', id: '', titulo: '', creator: '', ano: '', generos: '', publisher: '', album: '', capa: '', nota: '',
-        ...((d.meta && d.meta.media) || {}),
-      },
       artigo: {
         ...{ capitulo: '', serie: '', numero: '', formato: 'colunas', capitular: true, continua: false },
         ...((d.meta && d.meta.artigo) || {}),
       },
     };
+    // Rascunhos antigos têm uma obra só, em `media`.
+    const salvas = (d.meta && d.meta.obras) || [(d.meta && d.meta.media) || {}];
+    state.meta.obras = salvas.map(o => ({ ...novaObra(), ...o }));
+    state.meta.media = state.meta.obras[0];
     state.published = d.published || null;
     try { localStorage.setItem(CURRENT_DRAFT_KEY, id); } catch (e) {}
     loadImagesForDraft(id);
@@ -2218,9 +2671,10 @@
     state.source = '';
     state.meta = {
       title: '', subtitle: '', date: new Date(), category: '', image: '',
-      media: { type: 'livro', id: '', titulo: '', creator: '', ano: '', generos: '', publisher: '', album: '', capa: '', nota: '' },
+      obras: [novaObra()], media: null, obrasAbertas: false, estante: true,
       artigo: { capitulo: '', serie: '', numero: '', formato: 'colunas', capitular: true, continua: false },
     };
+    state.meta.media = state.meta.obras[0];
     applyStateToDom();
     render();
     persist();
@@ -2329,16 +2783,7 @@
     $('#meta-date').value = formatDateForInput(state.meta.date);
     $('#meta-category').value = state.meta.category || '';
     $('#meta-image').value = state.meta.image || '';
-    $('#meta-media-type').value = state.meta.media.type || 'livro';
-    $('#meta-media-id').value = state.meta.media.id || '';
-    $('#meta-media-titulo').value = state.meta.media.titulo || '';
-    $('#meta-media-creator').value = state.meta.media.creator || '';
-    $('#meta-media-ano').value = state.meta.media.ano || '';
-    $('#meta-media-generos').value = state.meta.media.generos || '';
-    $('#meta-media-publisher').value = state.meta.media.publisher || '';
-    $('#meta-media-album').value = state.meta.media.album || '';
-    $('#meta-media-capa').value = state.meta.media.capa || '';
-    $('#meta-media-nota').value = state.meta.media.nota || '';
+    fillMediaFields();
     const art = state.meta.artigo || { capitulo: '', serie: '', numero: '', formato: 'colunas', capitular: true, continua: false };
     $('#meta-art-capitulo').value = art.capitulo || '';
     $('#meta-art-serie').value = art.serie || '';
@@ -2413,6 +2858,8 @@
     applyStateToDom();
     setupBindings();
     render();
+    // /editor/?doc=agora: atalho da própria página Agora
+    if (new URLSearchParams(location.search).get('doc') === 'agora') showAgoraModal();
     // Garantir que sempre exista um draft id pra autosave gravar
     if (!state.draftId) persist();
     if (state.mode === 'tufte') {

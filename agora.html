@@ -11,7 +11,11 @@ title: Agora
     <p class="eyebrow">Agora · página viva</p>
     <h1 class="page-title">Agora</h1>
     <p class="page-lede">O que estou fazendo, lendo e ouvindo neste momento. Atualizada quando algo muda.</p>
-    <p class="agora-stamp">Atualizada em {{ a.atualizada_em }} · {{ a.local }}</p>
+    <p class="agora-stamp">Atualizada em {{ a.atualizada_em }} · {{ a.local }}<span id="agora-editar" hidden> · <a href="{{ '/editor/' | relative_url }}?doc=agora">Editar</a></span></p>
+    {%- comment -%} O link só aparece no navegador que já publicou pelo editor. {%- endcomment -%}
+    <script>
+      try { if (localStorage.getItem('editor:github-token:v1')) document.getElementById('agora-editar').hidden = false; } catch (e) {}
+    </script>
   </div>
 </section>
 

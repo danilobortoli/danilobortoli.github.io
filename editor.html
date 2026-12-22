@@ -62,6 +62,7 @@ sitemap: false
       <div class="ed-actions">
         <button type="button" id="ed-action-help" title="Atalhos (?)">?</button>
         <button type="button" id="ed-action-drafts" title="Rascunhos (⌘⇧D)">Rascunhos</button>
+        <button type="button" id="ed-action-agora" title="Editar a página Agora: Advocacia, Escrevendo e data de atualização">Agora</button>
         <button type="button" id="ed-action-new" title="Novo rascunho">Novo</button>
         <button type="button" id="ed-action-copy" title="Copiar markdown (⌘⇧C)">Copiar</button>
         <button type="button" id="ed-action-download" title="Baixar .md, ou .zip com as imagens (⌘S)">Baixar</button>
@@ -129,6 +130,17 @@ sitemap: false
         <span>Continua</span>
         <input type="checkbox" id="meta-art-continua"/>
       </label>
+    </div>
+
+    <div class="ed-meta-row ed-obras" aria-label="Obras citadas">
+      <span class="ed-obras-abas" id="ed-obras-abas"></span>
+      <button type="button" class="ed-obra-btn" id="ed-obra-nova" title="Acrescentar filme, livro, série, álbum ou canção">+ obra</button>
+      <span class="ed-obras-acoes" id="ed-obras-acoes" hidden>
+        <label class="ed-obras-estante" id="ed-obras-estante" title="Desmarque para mostrar só as obras postas na margem" hidden><input type="checkbox" id="meta-estante" checked/><span>Estante no topo</span></label>
+        <button type="button" class="ed-obra-btn" id="ed-obra-margem" title="Pôr esta obra ao lado do parágrafo em que está o cursor">⊞ na margem</button>
+        <button type="button" class="ed-obra-btn" id="ed-obra-mover" title="Mover esta obra uma posição para a esquerda">← mover</button>
+        <button type="button" class="ed-obra-btn" id="ed-obra-remover" title="Remover esta obra">× remover</button>
+      </span>
     </div>
 
     <div class="ed-meta-row ed-only-media">
@@ -317,6 +329,16 @@ sitemap: false
         <li><strong>Publicar</strong> faz o commit direto na <code>main</code> (arquivo + imagens de uma vez) com um token do GitHub guardado só neste navegador.</li>
         <li>Imagens ficam salvas no navegador junto do rascunho; só as referenciadas no texto vão para o site.</li>
       </ul>
+      <h3>Filmes, livros e discos</h3>
+      <ul class="ed-help-list">
+        <li><strong>+ obra</strong> acrescenta uma ficha ao Post, à Nota ou à Mídia. Com duas ou mais, as capas aparecem numa estante acima do texto.</li>
+        <li><strong>⊞ na margem</strong> põe a obra aberta ao lado do parágrafo em que está o cursor: <code>{% raw %}{% include obra.html n=2 %}{% endraw %}</code>, em que <code>n</code> é a posição da obra. Ao mover ou remover obras, os números do texto se ajustam sozinhos.</li>
+        <li>Desmarque <strong>Estante no topo</strong> para ficar só com as obras na margem.</li>
+      </ul>
+      <h3>Página Agora</h3>
+      <ul class="ed-help-list">
+        <li>O botão <strong>Agora</strong> edita as seções Advocacia e Escrevendo, a data de atualização e o local, e publica direto no site. A data já vem com o dia de hoje. Deixe um campo vazio para esconder a seção.</li>
+      </ul>
       <h3>Convenções Tufte</h3>
       <ul class="ed-help-list">
         <li><strong>Sidenote</strong>: footnote kramdown <code>[^1]</code> + <code>[^1]: nota</code> ao final.</li>
@@ -386,6 +408,59 @@ sitemap: false
       <div class="ed-publish-actions">
         <button type="button" id="ed-publish-go" class="ed-drafts-new-btn">Publicar</button>
         <span id="ed-publish-status" class="ed-publish-status"></span>
+      </div>
+    </div>
+  </div>
+
+  <div id="ed-agora" class="ed-modal" role="dialog" aria-labelledby="ed-agora-titulo" hidden>
+    <div class="ed-modal-card ed-agora-card">
+      <header class="ed-modal-header">
+        <h2 id="ed-agora-titulo">Página Agora</h2>
+        <button type="button" id="ed-agora-close" class="ed-modal-close" title="Fechar">×</button>
+      </header>
+      <div class="ed-agora-cols">
+        <div class="ed-publish-field">
+          <span class="ed-agora-rotulo"><label for="ed-agora-advocacia">Advocacia</label>
+            <span class="ed-agora-fmt">
+              <button type="button" data-agora-fmt="bold" data-agora-campo="advocacia" title="Negrito (⌘B)" aria-label="Negrito em Advocacia"><b>B</b></button>
+              <button type="button" data-agora-fmt="italic" data-agora-campo="advocacia" title="Itálico (⌘I)" aria-label="Itálico em Advocacia"><i>I</i></button>
+              <button type="button" data-agora-fmt="link" data-agora-campo="advocacia" title="Link (⌘K)" aria-label="Link em Advocacia">↗</button>
+            </span>
+          </span>
+          <textarea id="ed-agora-advocacia" rows="5" spellcheck="true" lang="pt-BR"></textarea>
+          <div class="agora-col ed-agora-preview" id="ed-agora-advocacia-preview" aria-label="Como fica: Advocacia"></div>
+        </div>
+        <div class="ed-publish-field">
+          <span class="ed-agora-rotulo"><label for="ed-agora-escrevendo">Escrevendo</label>
+            <span class="ed-agora-fmt">
+              <button type="button" data-agora-fmt="bold" data-agora-campo="escrevendo" title="Negrito (⌘B)" aria-label="Negrito em Escrevendo"><b>B</b></button>
+              <button type="button" data-agora-fmt="italic" data-agora-campo="escrevendo" title="Itálico (⌘I)" aria-label="Itálico em Escrevendo"><i>I</i></button>
+              <button type="button" data-agora-fmt="link" data-agora-campo="escrevendo" title="Link (⌘K)" aria-label="Link em Escrevendo">↗</button>
+            </span>
+          </span>
+          <textarea id="ed-agora-escrevendo" rows="5" spellcheck="true" lang="pt-BR"></textarea>
+          <div class="agora-col ed-agora-preview" id="ed-agora-escrevendo-preview" aria-label="Como fica: Escrevendo"></div>
+        </div>
+      </div>
+      <div class="ed-agora-linha">
+        <div class="ed-publish-field">
+          <span><label for="ed-agora-data">Atualizada em</label></span>
+          <input type="date" id="ed-agora-data"/>
+          <small><span id="ed-agora-data-atual"></span> <button type="button" id="ed-agora-manter" class="ed-link-btn" hidden>Manter essa</button></small>
+        </div>
+        <label class="ed-publish-field">
+          <span>Local</span>
+          <input type="text" id="ed-agora-local"/>
+        </label>
+      </div>
+      <label class="ed-publish-field">
+        <span>Token do GitHub</span>
+        <input type="password" id="ed-agora-token" autocomplete="off" placeholder="github_pat_…"/>
+        <small>O mesmo do botão Publicar; fica guardado só neste navegador.</small>
+      </label>
+      <div class="ed-publish-actions">
+        <button type="button" id="ed-agora-go" class="ed-drafts-new-btn">Publicar</button>
+        <span id="ed-agora-status" class="ed-publish-status" role="status"></span>
       </div>
     </div>
   </div>

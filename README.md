@@ -72,6 +72,10 @@ parágrafo com `{% include obra.html n=2 %}` (`n` é a posição na lista). Em
 telas estreitas ela vai para dentro da coluna. Com `estante: false` no front
 matter, a estante some e ficam só as obras na margem.
 
+No `/editor/`, o botão **+ obra** (em Post, Nota e Mídia) abre uma aba por
+obra e escreve tudo isso sozinho; **⊞ na margem** põe a obra aberta ao lado do
+parágrafo em que está o cursor.
+
 ## Página /agora: Letterboxd e Goodreads
 
 O deploy, que também roda uma vez por dia, busca os filmes vistos no
@@ -79,6 +83,10 @@ Letterboxd (`./atualizar-letterboxd`) e os livros da estante
 "currently-reading" do Goodreads (`./atualizar-goodreads`). Os perfis ficam em
 `letterboxd_usuario` e `goodreads_usuario`, no `_config.yml`. Sem Goodreads,
 vale a lista `lendo` de `_data/agora.yml`.
+
+As seções Advocacia e Escrevendo, a data de atualização e o local se editam pelo botão **Agora** do `/editor/`,
+que altera só esses trechos de `_data/agora.yml` e publica na `main`. No
+navegador que já tem o token guardado, a própria página ganha um link "Editar".
 
 ## Tecnologias
 
